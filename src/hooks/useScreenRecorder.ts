@@ -1,8 +1,7 @@
 import { fixWebmDuration } from "@fix-webm-duration/fix";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useScopedT } from "@/contexts/I18nContext";
-import { requestCameraAccess } from "@/lib/requestCameraAccess";
+import { nativeBridgeClient } from "@/native";
 
 const TARGET_FRAME_RATE = 60;
 const MIN_FRAME_RATE = 30;
@@ -507,9 +506,18 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 				});
 			}
 
-			recordingId.current = Date.now();
-			startTime.current = recordingId.current;
-			allowAutoFinalize.current = true;
+					if (videoResult.path) {
+						await nativeBridgeClient.project.setCurrentVideoPath(videoResult.path);
+					}
+
+					await window.electronAPI.switchToEditor();
+				} catch (error) {
+					console.error("Error saving recording:", error);
+				}
+			};
+			recorder.onerror = () => setRecording(false);
+			recorder.start(RECORDER_TIMESLICE_MS);
+			startTime.current = Date.now();
 			setRecording(true);
 			window.electronAPI?.setRecordingState(true);
 
